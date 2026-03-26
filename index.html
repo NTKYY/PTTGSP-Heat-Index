@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dashboard ดัชนีความร้อน (Heat Index) แบบเรียลไทม์ สำหรับโรงแยกก๊าซ ปตท. จังหวัดระยอง พร้อมคำแนะนำด้านความปลอดภัยสำหรับผู้ปฏิบัติงาน">
+  <title>Heat Index Dashboard — โรงแยกก๊าซ ปตท. ระยอง</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner"></div>
+    <p class="loading-text">กำลังโหลดข้อมูลสภาพอากาศ...</p>
+  </div>
+
+  <div class="dashboard">
+    <!-- ========== HEADER ========== -->
+    <header class="header fade-in">
+      <div class="header__brand">
+        <div class="header__icon">🌡️</div>
+        <div>
+          <h1 class="header__title">Heat Index Dashboard</h1>
+          <p class="header__subtitle">โรงแยกก๊าซ ปตท. — จ.ระยอง</p>
+        </div>
+      </div>
+      <div class="header__status">
+        <span class="header__time" id="currentTime">--:--:--</span>
+        <span class="header__api-status">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">กำลังเชื่อมต่อ...</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- ========== HERO: REAL-TIME DATA ========== -->
+    <section class="hero-grid fade-in fade-in-delay-1" id="heroSection">
+      <!-- Temperature -->
+      <div class="card hero-stat" id="tempCard">
+        <p class="hero-stat__label">🌡️ อุณหภูมิ</p>
+        <p class="hero-stat__value">
+          <span class="temp-value" id="currentTemp">--</span>
+          <span class="hero-stat__unit">°C</span>
+        </p>
+        <p class="hero-stat__extra" id="tempFeelLike">รู้สึกเหมือน --°C</p>
+      </div>
+
+      <!-- Humidity -->
+      <div class="card hero-stat" id="humidityCard">
+        <p class="hero-stat__label">💧 ความชื้นสัมพัทธ์</p>
+        <p class="hero-stat__value">
+          <span class="humidity-value" id="currentHumidity">--</span>
+          <span class="hero-stat__unit">%</span>
+        </p>
+        <p class="hero-stat__extra" id="dewPoint">จุดน้ำค้าง --°C</p>
+      </div>
+
+      <!-- Heat Index -->
+      <div class="card hero-stat heat-index-hero" id="heatIndexCard" data-level="normal">
+        <p class="hero-stat__label">🔥 ดัชนีความร้อน (Heat Index)</p>
+        <p class="hero-stat__value">
+          <span id="currentHeatIndex" style="transition: color 0.3s ease;">--</span>
+          <span class="hero-stat__unit">°C</span>
+        </p>
+        <div class="heat-index__badge level-normal" id="heatBadge">
+          <span id="heatLevelIcon">✅</span>
+          <span id="heatLevelText">กำลังคำนวณ...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== WEATHER STRIP ========== -->
+    <div class="weather-strip fade-in fade-in-delay-2" id="weatherStrip">
+      <div class="weather-strip__item">
+        <span class="weather-strip__item-icon">🌤️</span>
+        <span>สภาพอากาศ:</span>
+        <span class="weather-strip__item-value" id="weatherDesc">--</span>
+      </div>
+      <div class="weather-strip__item">
+        <span class="weather-strip__item-icon">💨</span>
+        <span>ลม:</span>
+        <span class="weather-strip__item-value" id="windSpeed">--</span>
+      </div>
+      <div class="weather-strip__item">
+        <span class="weather-strip__item-icon">🧭</span>
+        <span>ทิศทาง:</span>
+        <span class="weather-strip__item-value" id="windDir">--</span>
+      </div>
+      <div class="weather-strip__item">
+        <span class="weather-strip__item-icon">☀️</span>
+        <span>UV Index:</span>
+        <span class="weather-strip__item-value" id="uvIndex">--</span>
+      </div>
+    </div>
+
+    <!-- ========== RECOMMENDATIONS ========== -->
+    <section class="card recommendations fade-in fade-in-delay-2 level-normal" id="recommendationsPanel">
+      <div class="card__header">
+        <span class="card__header-icon">📋</span>
+        คำแนะนำสำหรับผู้ปฏิบัติงาน — โรงแยกก๊าซ ปตท.
+      </div>
+      <div class="rec-grid" id="recContent">
+        <!-- Dynamic content filled by JS -->
+      </div>
+    </section>
+
+    <!-- ========== FORECAST + CHART ========== -->
+    <div class="section-grid">
+      <!-- Daily Forecast -->
+      <section class="card fade-in fade-in-delay-3">
+        <div class="card__header">
+          <span class="card__header-icon">📅</span>
+          พยากรณ์อากาศรายวัน (7 วัน)
+        </div>
+        <div class="forecast-days" id="forecastDays">
+          <!-- Dynamic content filled by JS -->
+        </div>
+      </section>
+
+      <!-- Weekly Chart -->
+      <section class="card fade-in fade-in-delay-3">
+        <div class="card__header">
+          <span class="card__header-icon">📊</span>
+          แนวโน้มรายสัปดาห์
+        </div>
+        <div class="chart-container">
+          <canvas id="weeklyChart"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========== HOURLY TABLE ========== -->
+    <section class="card fade-in fade-in-delay-4">
+      <div class="card__header">
+        <span class="card__header-icon">⏱️</span>
+        รายละเอียดรายชั่วโมง (24 ชม.)
+      </div>
+      <div class="hourly-table-wrap">
+        <table class="hourly-table" id="hourlyTable">
+          <thead>
+            <tr>
+              <th>เวลา</th>
+              <th>อุณหภูมิ (°C)</th>
+              <th>ความชื้น (%)</th>
+              <th>ลม (km/h)</th>
+              <th>Heat Index (°C)</th>
+              <th>ระดับ</th>
+            </tr>
+          </thead>
+          <tbody id="hourlyBody">
+            <!-- Dynamic content filled by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== REFERENCE TABLE ========== -->
+    <section class="card fade-in fade-in-delay-5" style="margin-top: var(--space-xl);">
+      <div class="card__header">
+        <span class="card__header-icon">📖</span>
+        ตารางอ้างอิงระดับดัชนีความร้อน (NOAA Standard)
+      </div>
+      <table class="ref-table">
+        <thead>
+          <tr>
+            <th>ระดับ</th>
+            <th>Heat Index (°C)</th>
+            <th>ผลกระทบต่อสุขภาพ</th>
+            <th>มาตรการสำหรับโรงแยกก๊าซ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <span class="level-indicator">
+                <span class="level-dot normal"></span>
+                ปกติ
+              </span>
+            </td>
+            <td>< 27°C</td>
+            <td>ไม่มีความเสี่ยงจากความร้อน</td>
+            <td>ปฏิบัติงานได้ตามปกติ</td>
+          </tr>
+          <tr>
+            <td>
+              <span class="level-indicator">
+                <span class="level-dot caution"></span>
+                ระวัง
+              </span>
+            </td>
+            <td>27 — 32°C</td>
+            <td>อาจเกิดอาการอ่อนเพลียจากความร้อนหากสัมผัสเป็นเวลานาน</td>
+            <td>ดื่มน้ำทุก 30 นาที, พักในที่ร่มทุก 2 ชั่วโมง</td>
+          </tr>
+          <tr>
+            <td>
+              <span class="level-indicator">
+                <span class="level-dot warning"></span>
+                เฝ้าระวัง
+              </span>
+            </td>
+            <td>32 — 41°C</td>
+            <td>เสี่ยงเกิดตะคริวจากความร้อน หรืออาการเพลียแดด</td>
+            <td>ดื่มน้ำทุก 15-20 นาที, พักทุก 1 ชม., หลีกเลี่ยงงานกลางแจ้ง 11-15 น.</td>
+          </tr>
+          <tr>
+            <td>
+              <span class="level-indicator">
+                <span class="level-dot danger"></span>
+                อันตราย
+              </span>
+            </td>
+            <td>41 — 54°C</td>
+            <td>เสี่ยงสูงต่อโรคลมแดด (Heat Stroke) ซึ่งอาจเป็นอันตรายถึงชีวิต</td>
+            <td>ลดเวลาทำงานกลางแจ้ง 50%, พักทุก 30 นาที, ต้องมีคนเฝ้าระวังตลอด</td>
+          </tr>
+          <tr>
+            <td>
+              <span class="level-indicator">
+                <span class="level-dot extreme"></span>
+                อันตรายมาก
+              </span>
+            </td>
+            <td>≥ 54°C</td>
+            <td>เสี่ยงสูงมากต่อโรคลมแดด อาจถึงแก่ชีวิตได้</td>
+            <td><strong>หยุดงานกลางแจ้งทั้งหมด</strong> อพยพเข้าที่ร่มทันที</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ========== UPDATED TIME ========== -->
+    <div class="updated-time" id="updatedTime">
+      อัปเดตล่าสุด: กำลังโหลด...
+    </div>
+
+    <!-- ========== FOOTER ========== -->
+    <footer class="footer">
+      <p>Heat Index Dashboard — โรงแยกก๊าซ ปตท. ระยอง</p>
+      <p>ข้อมูลสภาพอากาศจาก <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo API</a> • อัปเดตอัตโนมัติทุก 15 นาที</p>
+      <p style="margin-top: 4px;">สูตรคำนวณ Heat Index ตามมาตรฐาน NOAA/NWS (Rothfusz Regression)</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
